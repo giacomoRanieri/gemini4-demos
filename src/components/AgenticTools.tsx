@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Code2, Globe, Play, Braces } from "lucide-react";
-import { AGENTIC_TOOLS_PRESETS } from "@/lib/presets";
+import { AGENTIC_TOOLS_PRESETS, pickLocale } from "@/lib/presets";
 import { useLocale } from "@/lib/i18n";
 
 interface AgenticRun {
@@ -22,15 +22,27 @@ interface AgenticRun {
 }
 
 export function AgenticTools() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [model, setModel] = useState<"gemini-4-hydrogen" | "gemini-4-neon" | "gemini-4-carbon">(
     "gemini-4-hydrogen"
   );
   const [compareBaseline, setCompareBaseline] = useState(true);
-  const [prompt, setPrompt] = useState(AGENTIC_TOOLS_PRESETS[0].prompt);
+  const [selectedPreset, setSelectedPreset] = useState(AGENTIC_TOOLS_PRESETS[0].id);
+  const [prompt, setPrompt] = useState(() => pickLocale(AGENTIC_TOOLS_PRESETS[0].prompt, locale));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [runs, setRuns] = useState<AgenticRun[]>([]);
+
+  useEffect(() => {
+    const active = AGENTIC_TOOLS_PRESETS.find((p) => p.id === selectedPreset);
+    if (!active) return;
+    setPrompt((current) => {
+      const isPreset = AGENTIC_TOOLS_PRESETS.some(
+        (p) => current === p.prompt.en || current === p.prompt.it
+      );
+      return isPreset ? pickLocale(active.prompt, locale) : current;
+    });
+  }, [locale, selectedPreset]);
 
   async function runTools() {
     setLoading(true);
@@ -102,10 +114,17 @@ export function AgenticTools() {
             <button
               key={p.id}
               type="button"
-              onClick={() => setPrompt(p.prompt)}
-              className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-300 hover:border-cyan-500/60"
+              onClick={() => {
+                setSelectedPreset(p.id);
+                setPrompt(pickLocale(p.prompt, locale));
+              }}
+              className={`rounded-lg border px-3 py-1.5 text-xs transition ${
+                selectedPreset === p.id
+                  ? "border-cyan-500 bg-cyan-500/15 text-cyan-200"
+                  : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-cyan-500/60"
+              }`}
             >
-              {p.title}
+              {pickLocale(p.title, locale)}
             </button>
           ))}
         </div>

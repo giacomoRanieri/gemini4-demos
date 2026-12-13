@@ -50,7 +50,7 @@ function downsampleTo16k(input: Float32Array, inputSampleRate: number): Int16Arr
 }
 
 export function GeminiLiveStudio() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [mode, setMode] = useState<"live" | "translate">("live");
   const [thinkingLevel, setThinkingLevel] = useState<"MINIMAL" | "MEDIUM" | "HIGH">("MINIMAL");
   const [voiceName, setVoiceName] = useState<string>("Puck");
@@ -138,7 +138,10 @@ export function GeminiLiveStudio() {
                   systemInstruction: {
                     parts: [
                       {
-                        text: "You are Gemini 4 Live inside a developer demo. Keep spoken responses crisp, natural, and technically accurate.",
+                        text:
+                          locale === "it"
+                            ? "Sei Gemini 4 Live all'interno di una demo per sviluppatori. Rispondi in italiano in modo naturale, conciso e tecnicamente preciso."
+                            : "You are Gemini 4 Live inside a developer demo. Keep spoken responses crisp, natural, and technically accurate.",
                       },
                     ],
                   },

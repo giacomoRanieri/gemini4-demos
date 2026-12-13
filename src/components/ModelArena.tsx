@@ -1,9 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { Clock, Coins, Cpu, Play, Sparkles, ChevronDown, ChevronRight, Info } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Clock,
+  Coins,
+  Cpu,
+  Play,
+  Sparkles,
+  ChevronDown,
+  ChevronRight,
+  Info,
+  GitCompareArrows,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 import { GEMINI_MODELS, type GeminiModelInfo } from "@/lib/models";
-import { ARENA_PRESETS } from "@/lib/presets";
+import { ARENA_PRESETS, pickLocale } from "@/lib/presets";
 import { useLocale } from "@/lib/i18n";
 import { MarkdownView } from "@/components/MarkdownView";
 
@@ -23,6 +36,21 @@ interface ArenaResult {
   error: string | null;
 }
 
+interface ArenaDiffAnalysis {
+  summary: string;
+  key_differences: Array<{
+    dimension: string;
+    strongest_model: string;
+    explanation: string;
+  }>;
+  model_verdicts: Array<{
+    model: string;
+    strengths: string;
+    missed_or_weaker: string;
+  }>;
+  recommendation: string;
+}
+
 const MODEL_IT_SUMMARIES: Record<GeminiModelInfo["id"], string> = {
   "gemini-4-carbon":
     "Il modello di ragionamento più potente per coding agentico prolungato, architettura complessa, dimostrazioni scientifiche e audit di sicurezza.",
@@ -35,9 +63,9 @@ const MODEL_IT_SUMMARIES: Record<GeminiModelInfo["id"], string> = {
 };
 
 export function ModelArena() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [selectedPreset, setSelectedPreset] = useState(ARENA_PRESETS[0].id);
-  const [prompt, setPrompt] = useState(ARENA_PRESETS[0].prompt);
+  const [prompt, setPrompt] = useState(() => pickLocale(ARENA_PRESETS[0].prompt, locale));
   const [selectedModels, setSelectedModels] = useState<GeminiModelInfo["id"][]>([
     "gemini-4-hydrogen",
     "gemini-4-neon",
@@ -49,6 +77,25 @@ export function ModelArena() {
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<ArenaResult[]>([]);
   const [openThoughts, setOpenThoughts] = useState<Record<string, boolean>>({});
+
+  const [diffLoading, setDiffLoading] = useState(false);
+  const [diffError, setDiffError] = useState<string | null>(null);
+  const [diffAnalysis, setDiffAnalysis] = useState<ArenaDiffAnalysis | null>(null);
+  const [diffLatencyMs, setDiffLatencyMs] = useState<number | null>(null);
+  const [diffLocale, setDiffLocale] = useState<"en" | "it">("en");
+  const [lastArenaPrompt, setLastArenaPrompt] = useState("");
+
+  // Sync preset prompt on language toggle unless the user edited a custom prompt
+  useEffect(() => {
+    const activePreset = ARENA_PRESETS.find((p) => p.id === selectedPreset);
+    if (!activePreset) return;
+    setPrompt((current) => {
+      const matchesAnyPreset = ARENA_PRESETS.some(
+        (p) => current === p.prompt.en || current === p.prompt.it
+      );
+      return matchesAnyPreset ? pickLocale(activePreset.prompt, locale) : current;
+    });
+  }, [locale, selectedPreset]);
 
   function toggleModel(id: GeminiModelInfo["id"]) {
     setSelectedModels((prev) =>
@@ -63,18 +110,63 @@ export function ModelArena() {
   function applyPreset(presetId: string) {
     setSelectedPreset(presetId);
     const found = ARENA_PRESETS.find((p) => p.id === presetId);
-    if (found) setPrompt(found.prompt);
+    if (found) setPrompt(pickLocale(found.prompt, locale));
+  }
+
+  async function runDiffAnalysis(
+    arenaPrompt: string,
+    arenaResults: ArenaResult[],
+    targetLocale: "en" | "it"
+  ) {
+    const valid = arenaResults.filter((r) => !r.error && r.outputText.trim().length > 0);
+    if (valid.length < 2) return;
+
+    setDiffLoading(true);
+    setDiffError(null);
+    try {
+      const res = await fetch("/api/arena/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: arenaPrompt,
+          locale: targetLocale,
+          results: valid.map((r) => ({
+            model: r.model,
+            thinkingLevel: r.thinkingLevel,
+            latencyMs: r.latencyMs,
+            estimatedCostUsd: r.estimatedCostUsd,
+            outputText: r.outputText,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || t("Diff analysis failed", "Analisi differenze fallita"));
+      }
+      setDiffAnalysis(data.analysis);
+      setDiffLatencyMs(data.latencyMs ?? null);
+      setDiffLocale(targetLocale);
+    } catch (e) {
+      setDiffError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDiffLoading(false);
+    }
   }
 
   async function runArena() {
     setLoading(true);
     setError(null);
+    setDiffAnalysis(null);
+    setDiffError(null);
+    const currentPrompt = prompt;
+    setLastArenaPrompt(currentPrompt);
+
     try {
       const res = await fetch("/api/arena", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt,
+          prompt: currentPrompt,
           models: selectedModels,
           thinkingLevel: thinkingOverride || undefined,
         }),
@@ -83,7 +175,10 @@ export function ModelArena() {
       if (!res.ok) {
         throw new Error(data.error || t("Arena request failed", "Richiesta Arena fallita"));
       }
-      setResults(data.results || []);
+      const nextResults: ArenaResult[] = data.results || [];
+      setResults(nextResults);
+      // Automatically compute side-by-side differences summary
+      void runDiffAnalysis(currentPrompt, nextResults, locale);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -92,6 +187,7 @@ export function ModelArena() {
   }
 
   const maxLatency = Math.max(1, ...results.map((r) => r.latencyMs));
+  const validResultsCount = results.filter((r) => !r.error && r.outputText.trim().length > 0).length;
 
   return (
     <div className="space-y-6">
@@ -113,7 +209,11 @@ export function ModelArena() {
               <span className="text-cyan-300">Neon</span>,{" "}
               <span className="text-emerald-300">Hydrogen</span>{" "}
               {t("and ", "e ")}
-              <span className="text-slate-300">Gemini 3.5 Flash-Lite</span>.
+              <span className="text-slate-300">Gemini 3.5 Flash-Lite</span>{" "}
+              {t(
+                "with an automatic side-by-side differences breakdown.",
+                "con analisi automatica delle differenze trovate."
+              )}
             </p>
           </div>
           <div className="inline-flex items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-300">
@@ -183,7 +283,7 @@ export function ModelArena() {
                   : "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700"
               }`}
             >
-              {p.title}
+              {pickLocale(p.title, locale)}
             </button>
           ))}
         </div>
@@ -246,6 +346,105 @@ export function ModelArena() {
           </div>
         )}
       </div>
+
+      {(diffLoading || diffAnalysis || diffError) && validResultsCount >= 2 && (
+        <div className="rounded-2xl border border-cyan-500/35 bg-gradient-to-br from-cyan-950/30 via-slate-900/90 to-slate-900/90 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <GitCompareArrows className="h-5 w-5 text-cyan-400" />
+              <h3 className="text-base font-semibold text-white">
+                {t("Key Differences Found Across Models", "Differenze Rilevate tra i Modelli")}
+              </h3>
+              {diffLatencyMs !== null && !diffLoading && (
+                <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400">
+                  {(diffLatencyMs / 1000).toFixed(2)}s
+                </span>
+              )}
+            </div>
+
+            {!diffLoading && (
+              <button
+                type="button"
+                onClick={() => runDiffAnalysis(lastArenaPrompt, results, locale)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-500/60 hover:text-white"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {diffLocale !== locale
+                  ? t("Translate analysis to EN", "Traduci analisi in IT")
+                  : t("Re-analyze differences", "Rianalizza differenze")}
+              </button>
+            )}
+          </div>
+
+          {diffLoading && (
+            <p className="mt-3 text-xs text-cyan-200 animate-pulse">
+              {t(
+                "Comparing model outputs for correctness, missed edge cases, reasoning depth, and cost trade-offs...",
+                "Confronto automatico delle risposte per correttezza, edge case, profondità e rapporto qualità/costo..."
+              )}
+            </p>
+          )}
+
+          {diffError && (
+            <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+              {diffError}
+            </div>
+          )}
+
+          {diffAnalysis && !diffLoading && (
+            <div className="mt-4 space-y-4">
+              <MarkdownView content={diffAnalysis.summary} className="border-cyan-500/20" />
+
+              {diffAnalysis.key_differences.length > 0 && (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {diffAnalysis.key_differences.map((item, idx) => (
+                    <div
+                      key={`${item.dimension}-${idx}`}
+                      className="rounded-xl border border-slate-800 bg-slate-950/75 p-3.5 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-white">{item.dimension}</span>
+                        <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 font-mono text-[11px] text-cyan-300">
+                          {item.strongest_model}
+                        </span>
+                      </div>
+                      <p className="mt-2 leading-relaxed text-slate-300">{item.explanation}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {diffAnalysis.model_verdicts.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {diffAnalysis.model_verdicts.map((v) => (
+                    <div
+                      key={v.model}
+                      className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs"
+                    >
+                      <div className="font-mono font-semibold text-white">{v.model}</div>
+                      <div className="flex items-start gap-2 text-emerald-200/90">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <span>{v.strengths}</span>
+                      </div>
+                      <div className="flex items-start gap-2 text-amber-200/90">
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                        <span>{v.missed_or_weaker}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-100">
+                <strong className="text-emerald-300">
+                  {t("Recommendation:", "Raccomandazione:")}
+                </strong>{" "}
+                {diffAnalysis.recommendation}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {results.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">

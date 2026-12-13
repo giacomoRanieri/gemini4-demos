@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, FileText, Play, Sparkles, Upload } from "lucide-react";
-import { LONG_CONTEXT_BUNDLE } from "@/lib/presets";
+import { LONG_CONTEXT_BUNDLE, pickLocale } from "@/lib/presets";
 import { useLocale } from "@/lib/i18n";
 import { MarkdownView } from "@/components/MarkdownView";
 
@@ -13,12 +13,14 @@ interface UploadedAttachment {
 }
 
 export function LongContextDecode() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [model, setModel] = useState<"gemini-4-hydrogen" | "gemini-4-neon" | "gemini-4-carbon">(
     "gemini-4-hydrogen"
   );
-  const [contextText, setContextText] = useState(LONG_CONTEXT_BUNDLE.documents);
-  const [prompt, setPrompt] = useState(LONG_CONTEXT_BUNDLE.prompt);
+  const [contextText, setContextText] = useState(() =>
+    pickLocale(LONG_CONTEXT_BUNDLE.documents, locale)
+  );
+  const [prompt, setPrompt] = useState(() => pickLocale(LONG_CONTEXT_BUNDLE.prompt, locale));
   const [maxOutputTokens, setMaxOutputTokens] = useState(8192);
   const [attachments, setAttachments] = useState<UploadedAttachment[]>([]);
   const [loading, setLoading] = useState(false);
@@ -30,6 +32,21 @@ export function LongContextDecode() {
     usage: { inputTokens: number; outputTokens: number; thoughtTokens: number; totalTokens: number };
     estimatedCostUsd: number;
   } | null>(null);
+
+  useEffect(() => {
+    setContextText((current) => {
+      const isPreset =
+        current === LONG_CONTEXT_BUNDLE.documents.en ||
+        current === LONG_CONTEXT_BUNDLE.documents.it;
+      return isPreset ? pickLocale(LONG_CONTEXT_BUNDLE.documents, locale) : current;
+    });
+    setPrompt((current) => {
+      const isPreset =
+        current === LONG_CONTEXT_BUNDLE.prompt.en ||
+        current === LONG_CONTEXT_BUNDLE.prompt.it;
+      return isPreset ? pickLocale(LONG_CONTEXT_BUNDLE.prompt, locale) : current;
+    });
+  }, [locale]);
 
   async function handleFiles(files: FileList | null) {
     if (!files) return;
@@ -145,7 +162,7 @@ export function LongContextDecode() {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-300">
-              {t("Context Bundle", "Bundle di Contesto")} ({LONG_CONTEXT_BUNDLE.title})
+              {t("Context Bundle", "Bundle di Contesto")} ({pickLocale(LONG_CONTEXT_BUNDLE.title, locale)})
             </label>
             <textarea
               value={contextText}

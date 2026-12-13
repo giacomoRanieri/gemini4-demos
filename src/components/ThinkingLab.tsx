@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Brain, Play } from "lucide-react";
-import { THINKING_PRESETS } from "@/lib/presets";
+import { pickLocale, THINKING_PRESETS } from "@/lib/presets";
 import { useLocale } from "@/lib/i18n";
 import { MarkdownView } from "@/components/MarkdownView";
 
@@ -22,14 +22,26 @@ interface ThinkingRun {
 }
 
 export function ThinkingLab() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [model, setModel] = useState<"gemini-4-hydrogen" | "gemini-4-neon" | "gemini-4-carbon">(
     "gemini-4-hydrogen"
   );
-  const [prompt, setPrompt] = useState(THINKING_PRESETS[0].prompt);
+  const [selectedPreset, setSelectedPreset] = useState(THINKING_PRESETS[0].id);
+  const [prompt, setPrompt] = useState(() => pickLocale(THINKING_PRESETS[0].prompt, locale));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [runs, setRuns] = useState<ThinkingRun[]>([]);
+
+  useEffect(() => {
+    const active = THINKING_PRESETS.find((p) => p.id === selectedPreset);
+    if (!active) return;
+    setPrompt((current) => {
+      const isPreset = THINKING_PRESETS.some(
+        (p) => current === p.prompt.en || current === p.prompt.it
+      );
+      return isPreset ? pickLocale(active.prompt, locale) : current;
+    });
+  }, [locale, selectedPreset]);
 
   async function runSweep() {
     setLoading(true);
@@ -95,10 +107,17 @@ export function ThinkingLab() {
             <button
               key={p.id}
               type="button"
-              onClick={() => setPrompt(p.prompt)}
-              className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-300 hover:border-cyan-500/60"
+              onClick={() => {
+                setSelectedPreset(p.id);
+                setPrompt(pickLocale(p.prompt, locale));
+              }}
+              className={`rounded-lg border px-3 py-1.5 text-xs transition ${
+                selectedPreset === p.id
+                  ? "border-cyan-500 bg-cyan-500/15 text-cyan-200"
+                  : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-cyan-500/60"
+              }`}
             >
-              {p.title}
+              {pickLocale(p.title, locale)}
             </button>
           ))}
         </div>
