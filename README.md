@@ -69,3 +69,13 @@ npx tsx examples/02-thinking-levels.ts
 npx tsx examples/03-agentic-tools-structured.ts
 npx tsx examples/04-long-decode.ts
 ```
+
+## Billing, Cloud Credits & HTTP `402` (Prepay)
+
+If an API call returns **`402 Your prepayment credits are depleted`** even when your Google Cloud Billing account has active credits (e.g., Google Cloud credits, Google Developer Program, or AI Pro/Ultra credits):
+
+1. Open [Google AI Studio Projects](https://aistudio.google.com/projects) with the Google account that owns your GCP project and click **Import project** if your project is not listed yet.
+2. Open [AI Studio Billing](https://aistudio.google.com/billing) for that project:
+   - **Switch to Postpay** (if eligible on your account) so usage bills directly to your Cloud Billing account and consumes existing Cloud credits without a wallet top-up; **or**
+   - **Add the minimum Prepay balance** (`> $0`, typically `$5` or local equivalent). Eligible Google Cloud credits are consumed **first** before your prepaid wallet balance, **but only while the AI Studio Prepay wallet remains above `$0`**.
+3. Once billing is active in AI Studio, existing API keys in `.env.local` work immediately with no regeneration needed.

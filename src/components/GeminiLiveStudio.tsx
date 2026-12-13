@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Languages, Mic, MicOff, PhoneOff, Radio, Send } from "lucide-react";
 import { LIVE_TRANSLATE_LANGUAGES, LIVE_VOICE_PRESETS } from "@/lib/models";
+import { useLocale } from "@/lib/i18n";
 
 interface TranscriptEntry {
   role: "user" | "model" | "system";
@@ -49,6 +50,7 @@ function downsampleTo16k(input: Float32Array, inputSampleRate: number): Int16Arr
 }
 
 export function GeminiLiveStudio() {
+  const { t } = useLocale();
   const [mode, setMode] = useState<"live" | "translate">("live");
   const [thinkingLevel, setThinkingLevel] = useState<"MINIMAL" | "MEDIUM" | "HIGH">("MINIMAL");
   const [voiceName, setVoiceName] = useState<string>("Puck");
@@ -219,7 +221,12 @@ export function GeminiLiveStudio() {
       };
 
       ws.onerror = () => {
-        setError("Live WebSocket error. Check console or verify Paid/Live API access.");
+        setError(
+          t(
+            "Live WebSocket error. Check console or verify Paid/Live API access.",
+            "Errore WebSocket Live. Controlla la console o verifica i permessi Live API."
+          )
+        );
       };
 
       ws.onclose = (ev) => {
@@ -278,7 +285,9 @@ export function GeminiLiveStudio() {
       processor.connect(ctx.destination);
       setMicActive(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Microphone access denied");
+      setError(
+        e instanceof Error ? e.message : t("Microphone access denied", "Accesso al microfono negato")
+      );
     }
   }
 
@@ -327,11 +336,13 @@ export function GeminiLiveStudio() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-white">
-              Gemini 4 Live &amp; Live Translate Studio
+              {t("Gemini 4 Live & Live Translate Studio", "Studio Gemini 4 Live & Live Translate")}
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Direct browser-to-Gemini WebSocket via short-lived <code>v1beta</code> ephemeral
-              tokens (16kHz PCM mic input → 24kHz PCM spoken output).
+              {t(
+                "Direct browser-to-Gemini WebSocket via short-lived v1beta ephemeral tokens (16kHz PCM mic input → 24kHz PCM spoken output).",
+                "WebSocket diretto browser-Gemini tramite token effimeri v1beta (input microfono PCM 16kHz → output vocale PCM 24kHz)."
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -366,7 +377,9 @@ export function GeminiLiveStudio() {
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Preset Voice (2,000+ supported)</label>
+            <label className="mb-1 block text-xs text-slate-400">
+              {t("Preset Voice (2,000+ supported)", "Voce Preset (2.000+ supportate)")}
+            </label>
             <select
               disabled={status !== "disconnected"}
               value={voiceName}
@@ -384,7 +397,7 @@ export function GeminiLiveStudio() {
           {mode === "live" ? (
             <div>
               <label className="mb-1 block text-xs text-slate-400">
-                Reasoning Mode (Fast vs Background)
+                {t("Reasoning Mode (Fast vs Background)", "Modalità Ragionamento (Fast vs Background)")}
               </label>
               <select
                 disabled={status !== "disconnected"}
@@ -394,14 +407,22 @@ export function GeminiLiveStudio() {
                 }
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
               >
-                <option value="MINIMAL">MINIMAL (Fastest Time-to-First-Audio)</option>
-                <option value="MEDIUM">MEDIUM (Background Reasoning)</option>
-                <option value="HIGH">HIGH (Deep Background Reasoning)</option>
+                <option value="MINIMAL">
+                  {t("MINIMAL (Fastest Time-to-First-Audio)", "MINIMAL (Audio più rapido)")}
+                </option>
+                <option value="MEDIUM">
+                  {t("MEDIUM (Background Reasoning)", "MEDIUM (Ragionamento in background)")}
+                </option>
+                <option value="HIGH">
+                  {t("HIGH (Deep Background Reasoning)", "HIGH (Ragionamento profondo)")}
+                </option>
               </select>
             </div>
           ) : (
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Target Language</label>
+              <label className="mb-1 block text-xs text-slate-400">
+                {t("Target Language", "Lingua di Destinazione")}
+              </label>
               <select
                 disabled={status !== "disconnected"}
                 value={targetLang}
@@ -424,7 +445,7 @@ export function GeminiLiveStudio() {
                 onClick={connect}
                 className="w-full rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
               >
-                Connect Live Session
+                {t("Connect Live Session", "Connetti Sessione Live")}
               </button>
             ) : (
               <button
@@ -433,7 +454,7 @@ export function GeminiLiveStudio() {
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-500 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-400"
               >
                 <PhoneOff className="h-3.5 w-3.5" />
-                Disconnect
+                {t("Disconnect", "Disconnetti")}
               </button>
             )}
           </div>
@@ -447,7 +468,11 @@ export function GeminiLiveStudio() {
               checked={echoTarget}
               onChange={(e) => setEchoTarget(e.target.checked)}
             />
-            <code>echoTargetLanguage</code> (audio-only input; translates continuously as you speak)
+            <code>echoTargetLanguage</code>{" "}
+            {t(
+              "(audio-only input; translates continuously as you speak)",
+              "(solo input audio; traduce in streaming continuo mentre parli)"
+            )}
           </label>
         )}
 
@@ -462,7 +487,9 @@ export function GeminiLiveStudio() {
                     : "bg-slate-600"
               }`}
             />
-            <span className="font-mono text-slate-300">Session: {status}</span>
+            <span className="font-mono text-slate-300">
+              {t("Session:", "Sessione:")} {status}
+            </span>
             {mode === "live" && (
               <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
                 interaction_status: {interactionStatus}
@@ -481,7 +508,9 @@ export function GeminiLiveStudio() {
             }`}
           >
             {micActive ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-            {micActive ? "Mute Mic" : "Start Microphone"}
+            {micActive
+              ? t("Mute Mic", "Disattiva Microfono")
+              : t("Start Microphone", "Attiva Microfono")}
           </button>
         </div>
 
@@ -495,7 +524,10 @@ export function GeminiLiveStudio() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") sendTextTurn();
               }}
-              placeholder="Or type a message into the active Gemini 4 Live session..."
+              placeholder={t(
+                "Or type a message into the active Gemini 4 Live session...",
+                "Oppure scrivi un messaggio nella sessione Gemini 4 Live attiva..."
+              )}
               className="flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none disabled:opacity-50"
             />
             <button
@@ -505,7 +537,7 @@ export function GeminiLiveStudio() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
-              Send
+              {t("Send", "Invia")}
             </button>
           </div>
         )}
@@ -519,30 +551,32 @@ export function GeminiLiveStudio() {
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
         <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Live Audio &amp; Text Transcript Stream
+          {t("Live Audio & Text Transcript Stream", "Stream Trascrizioni Audio & Testo Live")}
         </div>
         <div className="max-h-80 space-y-2 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs">
           {transcripts.length === 0 ? (
             <p className="text-slate-500">
-              Connect a session and start speaking or send text to see real-time input/output
-              transcriptions here.
+              {t(
+                "Connect a session and start speaking or send text to see real-time input/output transcriptions here.",
+                "Connetti una sessione e inizia a parlare o invia un testo per vedere le trascrizioni in tempo reale."
+              )}
             </p>
           ) : (
-            transcripts.map((t, i) => (
+            transcripts.map((item, i) => (
               <div
                 key={i}
                 className={`rounded-lg px-2.5 py-1.5 ${
-                  t.role === "user"
+                  item.role === "user"
                     ? "bg-cyan-500/10 text-cyan-200"
-                    : t.role === "model"
+                    : item.role === "model"
                       ? "bg-emerald-500/10 text-emerald-200"
                       : "bg-slate-900 text-slate-400 italic"
                 }`}
               >
                 <span className="mr-2 font-mono text-[10px] uppercase opacity-75">
-                  {t.role}:
+                  {item.role}:
                 </span>
-                {t.text}
+                {item.text}
               </div>
             ))
           )}

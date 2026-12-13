@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { FileText, Play, Upload } from "lucide-react";
 import { LONG_CONTEXT_BUNDLE } from "@/lib/presets";
+import { useLocale } from "@/lib/i18n";
+import { MarkdownView } from "@/components/MarkdownView";
 
 interface UploadedAttachment {
   name: string;
@@ -11,6 +13,7 @@ interface UploadedAttachment {
 }
 
 export function LongContextDecode() {
+  const { t } = useLocale();
   const [model, setModel] = useState<"gemini-4-hydrogen" | "gemini-4-neon" | "gemini-4-carbon">(
     "gemini-4-hydrogen"
   );
@@ -63,7 +66,7 @@ export function LongContextDecode() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Long context request failed");
+      if (!res.ok) throw new Error(data.error || t("Long context request failed", "Richiesta Long Context fallita"));
       setResult(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -78,11 +81,13 @@ export function LongContextDecode() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white">
-              1M Multimodal Context & Long Decode
+              {t("1M Multimodal Context & Long Decode", "Contesto Multimodale 1M & Long Decode")}
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Feed dense specs, source modules, PDFs, or images into Gemini 4&apos;s unified
-              1,048,576-token window and generate large multi-part engineering deliverables.
+              {t(
+                "Feed dense specs, source modules, PDFs, or images into Gemini 4's unified 1,048,576-token window and generate large multi-part engineering deliverables.",
+                "Inserisci specifiche dense, moduli di codice, PDF o immagini nella finestra unificata da 1.048.576 token di Gemini 4 e genera deliverable estesi."
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -104,10 +109,10 @@ export function LongContextDecode() {
               onChange={(e) => setMaxOutputTokens(Number(e.target.value))}
               className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
             >
-              <option value={4096}>Max output: 4,096</option>
-              <option value={8192}>Max output: 8,192</option>
-              <option value={16384}>Max output: 16,384</option>
-              <option value={32768}>Max output: 32,768</option>
+              <option value={4096}>{t("Max output: 4,096", "Output max: 4.096")}</option>
+              <option value={8192}>{t("Max output: 8,192", "Output max: 8.192")}</option>
+              <option value={16384}>{t("Max output: 16,384", "Output max: 16.384")}</option>
+              <option value={32768}>{t("Max output: 32,768", "Output max: 32.768")}</option>
             </select>
           </div>
         </div>
@@ -115,7 +120,7 @@ export function LongContextDecode() {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-300">
-              Context Bundle ({LONG_CONTEXT_BUNDLE.title})
+              {t("Context Bundle", "Bundle di Contesto")} ({LONG_CONTEXT_BUNDLE.title})
             </label>
             <textarea
               value={contextText}
@@ -127,7 +132,7 @@ export function LongContextDecode() {
           <div className="flex flex-col justify-between gap-3">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                Long-Decode Instruction
+                {t("Long-Decode Instruction", "Istruzione Long-Decode")}
               </label>
               <textarea
                 value={prompt}
@@ -141,7 +146,10 @@ export function LongContextDecode() {
               <label className="flex cursor-pointer items-center justify-between text-xs text-slate-300">
                 <span className="inline-flex items-center gap-2">
                   <Upload className="h-4 w-4 text-cyan-400" />
-                  Optional: attach PDF, images, or code files (max 5)
+                  {t(
+                    "Optional: attach PDF, images, or code files (max 5)",
+                    "Opzionale: allega PDF, immagini o file di codice (max 5)"
+                  )}
                 </span>
                 <input
                   type="file"
@@ -151,7 +159,7 @@ export function LongContextDecode() {
                   className="hidden"
                 />
                 <span className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] text-slate-200">
-                  Browse
+                  {t("Browse", "Sfoglia")}
                 </span>
               </label>
               {attachments.length > 0 && (
@@ -170,7 +178,7 @@ export function LongContextDecode() {
                     onClick={() => setAttachments([])}
                     className="text-[11px] text-rose-300 hover:underline"
                   >
-                    Clear
+                    {t("Clear", "Pulisci")}
                   </button>
                 </div>
               )}
@@ -186,7 +194,9 @@ export function LongContextDecode() {
             className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
           >
             <Play className="h-4 w-4" />
-            {loading ? "Synthesizing deliverable..." : "Run Long Decode"}
+            {loading
+              ? t("Synthesizing deliverable...", "Sintesi deliverable in corso...")
+              : t("Run Long Decode", "Esegui Long Decode")}
           </button>
         </div>
 
@@ -201,17 +211,18 @@ export function LongContextDecode() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 text-xs text-slate-300">
             <span>
-              Status: <strong className="text-emerald-300">{result.status}</strong> ·{" "}
-              Latency: <strong>{(result.latencyMs / 1000).toFixed(2)}s</strong>
+              {t("Status:", "Stato:")} <strong className="text-emerald-300">{result.status}</strong>{" "}
+              · {t("Latency:", "Latenza:")}{" "}
+              <strong>{(result.latencyMs / 1000).toFixed(2)}s</strong>
             </span>
             <span className="font-mono">
               in={result.usage.inputTokens} | out={result.usage.outputTokens} | thought=
               {result.usage.thoughtTokens} | est=${result.estimatedCostUsd.toFixed(5)}
             </span>
           </div>
-          <pre className="mt-4 max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-200">
-            {result.outputText}
-          </pre>
+          <div className="mt-4 max-h-[36rem] overflow-auto">
+            <MarkdownView content={result.outputText} />
+          </div>
         </div>
       )}
     </div>

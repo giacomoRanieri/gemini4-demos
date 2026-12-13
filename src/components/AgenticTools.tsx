@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Code2, Globe, Play, Braces } from "lucide-react";
 import { AGENTIC_TOOLS_PRESETS } from "@/lib/presets";
+import { useLocale } from "@/lib/i18n";
 
 interface AgenticRun {
   model: string;
@@ -21,6 +22,7 @@ interface AgenticRun {
 }
 
 export function AgenticTools() {
+  const { t } = useLocale();
   const [model, setModel] = useState<"gemini-4-hydrogen" | "gemini-4-neon" | "gemini-4-carbon">(
     "gemini-4-hydrogen"
   );
@@ -40,7 +42,7 @@ export function AgenticTools() {
         body: JSON.stringify({ model, compareBaseline, prompt }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Agentic tools request failed");
+      if (!res.ok) throw new Error(data.error || t("Agentic tools request failed", "Richiesta Agentic Tools fallita"));
       setRuns(data.runs || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -55,12 +57,18 @@ export function AgenticTools() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white">
-              Agentic Tools + Structured Output Combo
+              {t(
+                "Agentic Tools + Structured Output Combo",
+                "Combo Tool Agentici + Output Strutturato"
+              )}
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Combines <strong>Google Search Grounding</strong>,{" "}
-              <strong>Sandbox Python Code Execution</strong>, and strict{" "}
-              <strong>JSON Schema Structured Outputs</strong> in a single interaction turn.
+              {t("Combines ", "Combina ")}
+              <strong>Google Search Grounding</strong>,{" "}
+              <strong>{t("Sandbox Python Code Execution", "Esecuzione Codice Python Sandbox")}</strong>
+              {t(" and strict ", " e rigorosi ")}
+              <strong>JSON Schema Structured Outputs</strong>{" "}
+              {t("in a single interaction turn.", "in un singolo turno di interazione.")}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -84,7 +92,7 @@ export function AgenticTools() {
                 onChange={(e) => setCompareBaseline(e.target.checked)}
                 className="rounded border-slate-700 bg-slate-950"
               />
-              Compare vs gemini-3.5-flash-lite
+              {t("Compare vs gemini-3.5-flash-lite", "Confronta con gemini-3.5-flash-lite")}
             </label>
           </div>
         </div>
@@ -117,7 +125,9 @@ export function AgenticTools() {
             className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
           >
             <Play className="h-4 w-4" />
-            {loading ? "Executing Search + Python + Schema..." : "Run Tool Pipeline"}
+            {loading
+              ? t("Executing Search + Python + Schema...", "Esecuzione Search + Python + Schema...")
+              : t("Run Tool Pipeline", "Avvia Pipeline Tool")}
           </button>
         </div>
 
@@ -150,7 +160,8 @@ export function AgenticTools() {
                 <>
                   <div className="space-y-1.5">
                     <div className="text-xs font-medium text-slate-300">
-                      Execution Steps Timeline ({r.timeline.length})
+                      {t("Execution Steps Timeline", "Timeline Step di Esecuzione")} (
+                      {r.timeline.length})
                     </div>
                     <div className="max-h-48 space-y-1.5 overflow-auto pr-1">
                       {r.timeline.map((step, i) => (
@@ -178,7 +189,7 @@ export function AgenticTools() {
 
                   <div>
                     <div className="mb-1 text-xs font-medium text-emerald-300">
-                      Validated JSON Output
+                      {t("Validated JSON Output", "Output JSON Validato")}
                     </div>
                     <pre className="max-h-72 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-[11px] text-emerald-200">
                       {r.parsedJson

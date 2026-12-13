@@ -8,18 +8,20 @@ import { ThinkingLab } from "@/components/ThinkingLab";
 import { LongContextDecode } from "@/components/LongContextDecode";
 import { AgenticTools } from "@/components/AgenticTools";
 import { GeminiLiveStudio } from "@/components/GeminiLiveStudio";
+import { LanguageToggle, LocaleProvider, useLocale } from "@/lib/i18n";
 
 const TABS = [
-  { id: "arena", label: "Model Arena", icon: Cpu },
-  { id: "thinking", label: "Thinking Lab", icon: Brain },
-  { id: "long-context", label: "1M Context & Long Decode", icon: Layers },
-  { id: "agentic", label: "Agentic Tools + JSON", icon: Wrench },
-  { id: "live", label: "Gemini 4 Live", icon: Radio },
+  { id: "arena", en: "Model Arena", it: "Arena Modelli", icon: Cpu },
+  { id: "thinking", en: "Thinking Lab", it: "Thinking Lab", icon: Brain },
+  { id: "long-context", en: "1M Context & Long Decode", it: "Contesto 1M & Long Decode", icon: Layers },
+  { id: "agentic", en: "Agentic Tools + JSON", it: "Tool Agentici + JSON", icon: Wrench },
+  { id: "live", en: "Gemini 4 Live", it: "Gemini 4 Live", icon: Radio },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
-export default function HomePage() {
+function ShowcaseContent() {
+  const { t } = useLocale();
   const [activeTab, setActiveTab] = useState<TabId>("arena");
 
   return (
@@ -31,14 +33,19 @@ export default function HomePage() {
               Interactions API · @google/genai
             </div>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">
-              Gemini 4 Capabilities Showcase
+              {t("Gemini 4 Capabilities Showcase", "Showcase Capacità Gemini 4")}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Comparing Gemini 4 Carbon, Neon, Hydrogen, Gemini 4 Live, and previous-generation
-              Gemini 3.5 Flash-Lite.
+              {t(
+                "Comparing Gemini 4 Carbon, Neon, Hydrogen, Gemini 4 Live, and previous-generation Gemini 3.5 Flash-Lite.",
+                "Confronto tra Gemini 4 Carbon, Neon, Hydrogen, Gemini 4 Live e la generazione precedente Gemini 3.5 Flash-Lite."
+              )}
             </p>
           </div>
-          <ApiKeyBanner />
+          <div className="flex flex-wrap items-center gap-3">
+            <LanguageToggle />
+            <ApiKeyBanner />
+          </div>
         </div>
 
         <nav className="flex flex-wrap gap-2">
@@ -57,7 +64,7 @@ export default function HomePage() {
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                {tab.label}
+                {t(tab.en, tab.it)}
               </button>
             );
           })}
@@ -72,5 +79,13 @@ export default function HomePage() {
         {activeTab === "live" && <GeminiLiveStudio />}
       </section>
     </main>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <LocaleProvider>
+      <ShowcaseContent />
+    </LocaleProvider>
   );
 }

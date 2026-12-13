@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Brain, Play } from "lucide-react";
 import { THINKING_PRESETS } from "@/lib/presets";
+import { useLocale } from "@/lib/i18n";
+import { MarkdownView } from "@/components/MarkdownView";
 
 interface ThinkingRun {
   thinkingLevel: string;
@@ -20,6 +22,7 @@ interface ThinkingRun {
 }
 
 export function ThinkingLab() {
+  const { t } = useLocale();
   const [model, setModel] = useState<"gemini-4-hydrogen" | "gemini-4-neon" | "gemini-4-carbon">(
     "gemini-4-hydrogen"
   );
@@ -38,7 +41,7 @@ export function ThinkingLab() {
         body: JSON.stringify({ model, prompt }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Thinking sweep failed");
+      if (!res.ok) throw new Error(data.error || t("Thinking sweep failed", "Test Thinking fallito"));
       setRuns(data.runs || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -58,13 +61,18 @@ export function ThinkingLab() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white">
-              Tunable Thinking Effort Lab
+              {t("Tunable Thinking Effort Lab", "Laboratorio Sforzo di Thinking Regolabile")}
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Sweep a single Gemini 4 model across all supported{" "}
-              <code>thinking_level</code> values (<code>low</code> → <code>medium</code> →{" "}
-              <code>high</code> → <code>xhigh</code> on Hydrogen/Neon) to see the exact
-              latency, thought-token, and accuracy curve.
+              {t(
+                "Sweep a single Gemini 4 model across all supported ",
+                "Esegui lo stesso modello Gemini 4 su tutti i livelli di "
+              )}
+              <code>thinking_level</code>{" "}
+              {t(
+                "values (low → medium → high → xhigh on Hydrogen/Neon) to see the exact latency, thought-token, and accuracy curve.",
+                "(low → medium → high → xhigh su Hydrogen/Neon) per osservare la curva tra latenza, thinking token e qualità."
+              )}
             </p>
           </div>
           <select
@@ -110,7 +118,9 @@ export function ThinkingLab() {
             className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
           >
             <Play className="h-4 w-4" />
-            {loading ? "Sweeping thinking levels..." : "Run Thinking Sweep"}
+            {loading
+              ? t("Sweeping thinking levels...", "Esecuzione sweep in corso...")
+              : t("Run Thinking Sweep", "Avvia Thinking Sweep")}
           </button>
         </div>
 
@@ -142,15 +152,15 @@ export function ThinkingLab() {
                   </div>
                   <div className="mt-3 space-y-1 text-xs text-slate-400">
                     <div className="flex justify-between">
-                      <span>Thought tokens</span>
+                      <span>{t("Thought tokens", "Thinking token")}</span>
                       <span className="font-mono text-amber-300">{r.usage.thoughtTokens}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Output tokens</span>
+                      <span>{t("Output tokens", "Output token")}</span>
                       <span className="font-mono text-slate-200">{r.usage.outputTokens}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Est. cost</span>
+                      <span>{t("Est. cost", "Costo stimato")}</span>
                       <span className="font-mono text-emerald-300">
                         ${r.estimatedCostUsd.toFixed(5)}
                       </span>
@@ -174,14 +184,14 @@ export function ThinkingLab() {
                 className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4"
               >
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
-                  Level: {r.thinkingLevel}
+                  {t("Level:", "Livello:")} {r.thinkingLevel}
                 </h3>
                 {r.error ? (
                   <p className="mt-2 text-xs text-rose-300">{r.error}</p>
                 ) : (
-                  <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs text-slate-200">
-                    {r.outputText}
-                  </pre>
+                  <div className="mt-2 max-h-96 overflow-auto">
+                    <MarkdownView content={r.outputText} />
+                  </div>
                 )}
               </div>
             ))}
