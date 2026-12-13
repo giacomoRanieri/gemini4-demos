@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Play, Upload } from "lucide-react";
+import { Download, FileText, Play, Sparkles, Upload } from "lucide-react";
 import { LONG_CONTEXT_BUNDLE } from "@/lib/presets";
 import { useLocale } from "@/lib/i18n";
 import { MarkdownView } from "@/components/MarkdownView";
@@ -48,6 +48,31 @@ export function LongContextDecode() {
       });
     }
     setAttachments((prev) => [...prev, ...loaded].slice(0, 5));
+  }
+
+  async function loadSamplePdf() {
+    setError(null);
+    try {
+      const res = await fetch("/samples/rfc-042-novapay-architecture.pdf");
+      if (!res.ok) throw new Error("Failed to fetch sample PDF");
+      const buf = await res.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let binary = "";
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      const sample: UploadedAttachment = {
+        name: "rfc-042-novapay-architecture.pdf",
+        mimeType: "application/pdf",
+        base64Data: btoa(binary),
+      };
+      setAttachments((prev) => {
+        const filtered = prev.filter((a) => a.name !== sample.name);
+        return [...filtered, sample].slice(0, 5);
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
   }
 
   async function runLongDecode() {
@@ -142,7 +167,7 @@ export function LongContextDecode() {
               />
             </div>
 
-            <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-3">
+            <div className="space-y-2.5 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-3">
               <label className="flex cursor-pointer items-center justify-between text-xs text-slate-300">
                 <span className="inline-flex items-center gap-2">
                   <Upload className="h-4 w-4 text-cyan-400" />
@@ -162,6 +187,26 @@ export function LongContextDecode() {
                   {t("Browse", "Sfoglia")}
                 </span>
               </label>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-2">
+                <button
+                  type="button"
+                  onClick={loadSamplePdf}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition hover:bg-cyan-500/20"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {t("Load sample PDF (RFC-042)", "Carica PDF di esempio (RFC-042)")}
+                </button>
+                <a
+                  href="/samples/rfc-042-novapay-architecture.pdf"
+                  download="rfc-042-novapay-architecture.pdf"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-300 transition hover:text-white"
+                >
+                  <Download className="h-3 w-3" />
+                  {t("Download sample PDF", "Scarica PDF")}
+                </a>
+              </div>
+
               {attachments.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {attachments.map((att, idx) => (

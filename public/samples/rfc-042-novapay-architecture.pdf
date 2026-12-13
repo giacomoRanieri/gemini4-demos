@@ -1,0 +1,107 @@
+%PDF-1.4
+%ÿÿÿÿ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1554 >>
+stream
+BT
+/F1 10 Tf
+50 760 Td
+14 TL
+/F2 12 Tf
+(RFC-042: NovaPay Multi-Currency Settlement Protocol \(v2.1\)) Tj T*
+/F1 10 Tf
+(Status: Proposed Standard | Owners: Core Ledger & Clearing Platform | Date: 2026-11-18) Tj T*
+() Tj T*
+/F2 12 Tf
+(1. Purpose & Non-Negotiable Invariants) Tj T*
+/F1 10 Tf
+(NovaPay processes cross-border merchant settlements in EUR, USD, GBP, and CHF.) Tj T*
+(All services participating in batch settlement MUST uphold these four invariants:) Tj T*
+(- Monetary Precision: Internal arithmetic MUST use integer minor units \(cents/pence\) via BigInt.) Tj T*
+(  FX multiplication MUST apply IEEE-754 banker's rounding \(half-even\) to nearest minor unit.) Tj T*
+(- Idempotency: Every batch submission MUST include an idempotencyKey \(UUIDv7\).) Tj T*
+(  Replays within 24h with identical SHA-256 payload hash return the cached receipt.) Tj T*
+(  Replays with mismatched payload hash MUST fail immediately with HTTP 409 Conflict.) Tj T*
+(- Transactional Outbox: Balance debits and webhook events MUST commit in the same SQL) Tj T*
+(  transaction via settlement_outbox. Synchronous HTTP calls inside DB transactions are forbidden.) Tj T*
+() Tj T*
+/F2 12 Tf
+(2. SLA Targets & Clearing Circuit Breaker) Tj T*
+/F1 10 Tf
+(- P99 end-to-end settlement enqueue latency: <= 120 ms.) Tj T*
+(- Clearing HTTP timeout: 2,500 ms hard AbortController deadline.) Tj T*
+(- Circuit Breaker: 5 consecutive clearing failures trip state from CLOSED to OPEN for 30s.) Tj T*
+(  After 30s, state transitions to HALF_OPEN permitting 1 probe before closing.) Tj T*
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1369 >>
+stream
+BT
+/F1 10 Tf
+50 760 Td
+14 TL
+/F2 12 Tf
+(RFC-042 \(Page 2\): Security, Audit Logging & Production Rollout Gates) Tj T*
+/F1 10 Tf
+() Tj T*
+/F2 12 Tf
+(3. Security & Privacy Controls) Tj T*
+/F1 10 Tf
+(- Webhook Verification: Inbound clearing callbacks MUST verify HMAC-SHA256 signatures) Tj T*
+(  with a 300-second timestamp tolerance window to prevent replay attacks.) Tj T*
+(- PII Redaction: Logs MUST mask IBAN, card PAN, and customer email fields before stdout.) Tj T*
+(- Zero Raw SQL Interpolation: All ledger queries MUST use parameterized bindings.) Tj T*
+() Tj T*
+/F2 12 Tf
+(4. Required Pre-Production Rollout Checklist) Tj T*
+/F1 10 Tf
+(1\) Verify ledger_entries debit/credit zero-sum assertion under concurrent worker load.) Tj T*
+(2\) Simulate 500ms clock skew between eu-west1 and eu-central1 idempotency stores.) Tj T*
+(3\) Confirm outbox worker dead-letter alerting triggers after 5 failed webhook retries.) Tj T*
+(4\) Validate 100% pass rate on Vitest concurrency, partial-batch, and timeout tests.) Tj T*
+() Tj T*
+/F2 12 Tf
+(5. Known Legacy Anti-Patterns to Flag During Code Audits) Tj T*
+/F1 10 Tf
+(- Using Math.round\(\) instead of half-even rounding on FX conversions.) Tj T*
+(- Holding DB row locks while awaiting outbound fetch\(\) webhook calls.) Tj T*
+(- Omitting AbortSignal timeouts or circuit breaker state transitions in ClearingClient.) Tj T*
+ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000272 00000 n 
+0000000408 00000 n 
+0000002014 00000 n 
+0000002150 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+3571
+%%EOF

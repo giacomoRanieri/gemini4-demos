@@ -19,7 +19,7 @@ Interactive **Next.js (App Router) + TypeScript** showcase built on the official
 
 1. **Model Arena**: Run prompts in parallel across Carbon, Neon, Hydrogen, and Gemini 3.5 Flash-Lite with latency bars, thought summaries, token counts, and estimated USD cost.
 2. **Thinking Lab**: Sweep a single Gemini 4 model across `low`, `medium`, `high`, and `xhigh` to inspect how reasoning budget affects accuracy and latency.
-3. **1M Context & Long Decode**: Combine dense code/RFC bundles plus uploaded PDFs or images and generate large engineering deliverables.
+3. **1M Context & Long Decode**: Combine dense code/RFC bundles plus uploaded PDFs or images (includes a built-in 2-page sample PDF at [`public/samples/rfc-042-novapay-architecture.pdf`](public/samples/rfc-042-novapay-architecture.pdf)) and generate large engineering deliverables.
 4. **Agentic Tools + JSON**: Combine `google_search` grounding, `code_execution` Python sandbox, and strict JSON Schema `response_format` in a single interaction turn.
 5. **Gemini 4 Live & Live Translate Studio**: Direct browser WebSocket audio streaming (16kHz PCM mic → 24kHz PCM playback) authenticated via short-lived `v1beta` ephemeral tokens (`ai.authTokens.create`).
 
