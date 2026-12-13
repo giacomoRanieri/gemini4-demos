@@ -95,6 +95,7 @@ export function LongContextDecode() {
   async function runLongDecode() {
     setLoading(true);
     setError(null);
+    setResult(null);
     try {
       const res = await fetch("/api/long-context", {
         method: "POST",

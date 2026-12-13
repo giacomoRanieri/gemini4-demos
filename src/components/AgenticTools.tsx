@@ -47,6 +47,7 @@ export function AgenticTools() {
   async function runTools() {
     setLoading(true);
     setError(null);
+    setRuns([]);
     try {
       const res = await fetch("/api/agentic-tools", {
         method: "POST",

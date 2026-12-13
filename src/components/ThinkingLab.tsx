@@ -46,6 +46,7 @@ export function ThinkingLab() {
   async function runSweep() {
     setLoading(true);
     setError(null);
+    setRuns([]);
     try {
       const res = await fetch("/api/thinking", {
         method: "POST",

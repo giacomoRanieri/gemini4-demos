@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Clock,
   Coins,
@@ -84,6 +84,7 @@ export function ModelArena() {
   const [diffLatencyMs, setDiffLatencyMs] = useState<number | null>(null);
   const [diffLocale, setDiffLocale] = useState<"en" | "it">("en");
   const [lastArenaPrompt, setLastArenaPrompt] = useState("");
+  const runIdRef = useRef(0);
 
   // Sync preset prompt on language toggle unless the user edited a custom prompt
   useEffect(() => {
@@ -116,7 +117,8 @@ export function ModelArena() {
   async function runDiffAnalysis(
     arenaPrompt: string,
     arenaResults: ArenaResult[],
-    targetLocale: "en" | "it"
+    targetLocale: "en" | "it",
+    runId: number
   ) {
     const valid = arenaResults.filter((r) => !r.error && r.outputText.trim().length > 0);
     if (valid.length < 2) return;
@@ -140,6 +142,7 @@ export function ModelArena() {
         }),
       });
       const data = await res.json();
+      if (runIdRef.current !== runId) return;
       if (!res.ok) {
         throw new Error(data.error || t("Diff analysis failed", "Analisi differenze fallita"));
       }
@@ -147,17 +150,25 @@ export function ModelArena() {
       setDiffLatencyMs(data.latencyMs ?? null);
       setDiffLocale(targetLocale);
     } catch (e) {
+      if (runIdRef.current !== runId) return;
       setDiffError(e instanceof Error ? e.message : String(e));
     } finally {
-      setDiffLoading(false);
+      if (runIdRef.current === runId) {
+        setDiffLoading(false);
+      }
     }
   }
 
   async function runArena() {
+    const runId = ++runIdRef.current;
     setLoading(true);
     setError(null);
+    setResults([]);
+    setOpenThoughts({});
+    setDiffLoading(false);
     setDiffAnalysis(null);
     setDiffError(null);
+    setDiffLatencyMs(null);
     const currentPrompt = prompt;
     setLastArenaPrompt(currentPrompt);
 
@@ -172,17 +183,21 @@ export function ModelArena() {
         }),
       });
       const data = await res.json();
+      if (runIdRef.current !== runId) return;
       if (!res.ok) {
         throw new Error(data.error || t("Arena request failed", "Richiesta Arena fallita"));
       }
       const nextResults: ArenaResult[] = data.results || [];
       setResults(nextResults);
       // Automatically compute side-by-side differences summary
-      void runDiffAnalysis(currentPrompt, nextResults, locale);
+      void runDiffAnalysis(currentPrompt, nextResults, locale, runId);
     } catch (e) {
+      if (runIdRef.current !== runId) return;
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setLoading(false);
+      if (runIdRef.current === runId) {
+        setLoading(false);
+      }
     }
   }
 
@@ -365,7 +380,7 @@ export function ModelArena() {
             {!diffLoading && (
               <button
                 type="button"
-                onClick={() => runDiffAnalysis(lastArenaPrompt, results, locale)}
+                onClick={() => runDiffAnalysis(lastArenaPrompt, results, locale, runIdRef.current)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-500/60 hover:text-white"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -443,6 +458,37 @@ export function ModelArena() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {loading && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {selectedModels.map((modelId) => {
+            const info = GEMINI_MODELS.find((m) => m.id === modelId);
+            return (
+              <div
+                key={modelId}
+                className="animate-pulse rounded-2xl border border-slate-800 bg-slate-900/50 p-4"
+              >
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div>
+                    <div className="text-sm font-semibold text-white">
+                      {info?.name ?? modelId}
+                    </div>
+                    <span className="font-mono text-[11px] text-slate-400">{modelId}</span>
+                  </div>
+                  <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[11px] text-cyan-300">
+                    {t("Running...", "In esecuzione...")}
+                  </span>
+                </div>
+                <div className="mt-4 space-y-2.5">
+                  <div className="h-3 w-3/4 rounded bg-slate-800" />
+                  <div className="h-3 w-full rounded bg-slate-800" />
+                  <div className="h-3 w-5/6 rounded bg-slate-800" />
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
