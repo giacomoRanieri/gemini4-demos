@@ -1,0 +1,197 @@
+"use client";
+
+import { useState } from "react";
+import { Code2, Globe, Play, Braces } from "lucide-react";
+import { AGENTIC_TOOLS_PRESETS } from "@/lib/presets";
+
+interface AgenticRun {
+  model: string;
+  latencyMs: number;
+  outputText: string;
+  parsedJson: unknown;
+  timeline: Array<{ type: string; detail: string }>;
+  usage: {
+    inputTokens: number;
+    outputTokens: number;
+    thoughtTokens: number;
+    totalTokens: number;
+  };
+  estimatedCostUsd: number;
+  error: string | null;
+}
+
+export function AgenticTools() {
+  const [model, setModel] = useState<"gemini-4-hydrogen" | "gemini-4-neon" | "gemini-4-carbon">(
+    "gemini-4-hydrogen"
+  );
+  const [compareBaseline, setCompareBaseline] = useState(true);
+  const [prompt, setPrompt] = useState(AGENTIC_TOOLS_PRESETS[0].prompt);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [runs, setRuns] = useState<AgenticRun[]>([]);
+
+  async function runTools() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/agentic-tools", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, compareBaseline, prompt }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Agentic tools request failed");
+      setRuns(data.runs || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-white">
+              Agentic Tools + Structured Output Combo
+            </h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Combines <strong>Google Search Grounding</strong>,{" "}
+              <strong>Sandbox Python Code Execution</strong>, and strict{" "}
+              <strong>JSON Schema Structured Outputs</strong> in a single interaction turn.
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <select
+              value={model}
+              onChange={(e) =>
+                setModel(
+                  e.target.value as "gemini-4-hydrogen" | "gemini-4-neon" | "gemini-4-carbon"
+                )
+              }
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+            >
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+              <option value="gemini-4-neon">gemini-4-neon</option>
+              <option value="gemini-4-carbon">gemini-4-carbon</option>
+            </select>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={compareBaseline}
+                onChange={(e) => setCompareBaseline(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-950"
+              />
+              Compare vs gemini-3.5-flash-lite
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {AGENTIC_TOOLS_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPrompt(p.prompt)}
+              className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-300 hover:border-cyan-500/60"
+            >
+              {p.title}
+            </button>
+          ))}
+        </div>
+
+        <textarea
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          rows={4}
+          className="mt-3 w-full rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+        />
+
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            disabled={loading || !prompt.trim()}
+            onClick={runTools}
+            className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+          >
+            <Play className="h-4 w-4" />
+            {loading ? "Executing Search + Python + Schema..." : "Run Tool Pipeline"}
+          </button>
+        </div>
+
+        {error && (
+          <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+            {error}
+          </div>
+        )}
+      </div>
+
+      {runs.length > 0 && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {runs.map((r) => (
+            <div
+              key={r.model}
+              className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="font-mono text-sm font-semibold text-white">{r.model}</span>
+                <span className="text-xs text-slate-400">
+                  {(r.latencyMs / 1000).toFixed(2)}s · ${r.estimatedCostUsd.toFixed(5)}
+                </span>
+              </div>
+
+              {r.error ? (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+                  {r.error}
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-medium text-slate-300">
+                      Execution Steps Timeline ({r.timeline.length})
+                    </div>
+                    <div className="max-h-48 space-y-1.5 overflow-auto pr-1">
+                      {r.timeline.map((step, i) => (
+                        <div
+                          key={`${step.type}-${i}`}
+                          className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2 text-[11px]"
+                        >
+                          {step.type.includes("search") ? (
+                            <Globe className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                          ) : step.type.includes("code") ? (
+                            <Code2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                          ) : (
+                            <Braces className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-mono font-semibold text-slate-200">
+                              {step.type}
+                            </div>
+                            <div className="break-words text-slate-400">{step.detail}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1 text-xs font-medium text-emerald-300">
+                      Validated JSON Output
+                    </div>
+                    <pre className="max-h-72 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-[11px] text-emerald-200">
+                      {r.parsedJson
+                        ? JSON.stringify(r.parsedJson, null, 2)
+                        : r.outputText}
+                    </pre>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
