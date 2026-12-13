@@ -11,7 +11,7 @@ const ResultEntrySchema = z.object({
 });
 
 const RequestSchema = z.object({
-  prompt: z.string().min(1).max(40000),
+  prompt: z.string().min(1).max(200000),
   locale: z.enum(["en", "it"]).default("en"),
   results: z.array(ResultEntrySchema).min(2).max(4),
 });
@@ -88,24 +88,25 @@ export async function POST(req: NextRequest) {
         (r) =>
           `### MODEL: ${r.model} (thinking=${r.thinkingLevel}, latency=${r.latencyMs}ms, estCost=$${r.estimatedCostUsd.toFixed(
             5
-          )})\n${r.outputText.slice(0, 12000)}`
+          )})\n${r.outputText}`
       )
       .join("\n\n---\n\n");
 
     const interaction = await ai.interactions.create({
       model: "gemini-4-hydrogen",
-      input: `You are an objective technical evaluator comparing outputs produced by different Gemini models for the exact same user prompt.
+      input: `You are an objective technical evaluator comparing the FULL outputs produced by different Gemini models for the exact same user prompt.
 ${languageInstruction}
 
-Be concrete and evidence-based: point out actual differences in correctness, edge cases caught or missed, depth of reasoning, structure/readability, and speed-vs-cost trade-off. Do not invent differences if two outputs agree closely; state clearly where they converge and where they diverge.
+Read the complete ORIGINAL PROMPT and every complete model response carefully without skipping or truncating details. Be concrete and evidence-based: point out actual differences in correctness, edge cases caught or missed, depth of reasoning, structure/readability, and speed-vs-cost trade-off. Write complete, self-contained sentences for every model without cutting off or omitting important parts. Do not invent differences if two outputs agree closely; state clearly where they converge and where they diverge.
 
 ORIGINAL PROMPT:
-${body.prompt.slice(0, 6000)}
+${body.prompt}
 
 MODEL OUTPUTS TO COMPARE:
 ${serializedOutputs}`,
       generation_config: {
-        thinking_level: "medium",
+        thinking_level: "low",
+        max_output_tokens: 8192,
       },
       response_format: {
         type: "text",

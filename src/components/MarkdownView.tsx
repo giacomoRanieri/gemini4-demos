@@ -9,9 +9,14 @@ import { useLocale } from "@/lib/i18n";
 interface MarkdownViewProps {
   content: string;
   className?: string;
+  compact?: boolean;
 }
 
-export function MarkdownView({ content, className = "" }: MarkdownViewProps) {
+export function MarkdownView({
+  content,
+  className = "",
+  compact = false,
+}: MarkdownViewProps) {
   const { t } = useLocale();
   const [copied, setCopied] = useState(false);
 
@@ -27,28 +32,36 @@ export function MarkdownView({ content, className = "" }: MarkdownViewProps) {
 
   return (
     <div
-      className={`relative rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 text-xs leading-relaxed text-slate-200 ${className}`}
+      className={
+        compact
+          ? `min-w-0 text-xs leading-relaxed text-slate-200 ${className}`
+          : `min-w-0 rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 text-xs leading-relaxed text-slate-200 ${className}`
+      }
     >
-      <button
-        type="button"
-        onClick={handleCopy}
-        className="float-right mb-1 ml-2 inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
-        title={t("Copy Markdown", "Copia Markdown")}
-      >
-        {copied ? (
-          <>
-            <Check className="h-3 w-3 text-emerald-400" />
-            <span className="text-emerald-300">{t("Copied", "Copiato")}</span>
-          </>
-        ) : (
-          <>
-            <Copy className="h-3 w-3" />
-            <span>{t("Copy", "Copia")}</span>
-          </>
-        )}
-      </button>
+      {!compact && (
+        <div className="mb-2 flex justify-end">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+            title={t("Copy Markdown", "Copia Markdown")}
+          >
+            {copied ? (
+              <>
+                <Check className="h-3 w-3 text-emerald-400" />
+                <span className="text-emerald-300">{t("Copied", "Copiato")}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                <span>{t("Copy", "Copia")}</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
 
-      <div className="space-y-2.5 break-words">
+      <div className="min-w-0 space-y-2.5 break-words">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
@@ -107,7 +120,7 @@ export function MarkdownView({ content, className = "" }: MarkdownViewProps) {
                 return <code className={codeClass}>{children}</code>;
               }
               return (
-                <code className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[11px] text-cyan-200">
+                <code className="break-all rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[11px] text-cyan-200">
                   {children}
                 </code>
               );

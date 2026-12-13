@@ -415,7 +415,7 @@ export function ModelArena() {
                   {diffAnalysis.key_differences.map((item, idx) => (
                     <div
                       key={`${item.dimension}-${idx}`}
-                      className="rounded-xl border border-slate-800 bg-slate-950/75 p-3.5 text-xs"
+                      className="min-w-0 rounded-xl border border-slate-800 bg-slate-950/75 p-3.5 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-white">{item.dimension}</span>
@@ -423,7 +423,9 @@ export function ModelArena() {
                           {item.strongest_model}
                         </span>
                       </div>
-                      <p className="mt-2 leading-relaxed text-slate-300">{item.explanation}</p>
+                      <div className="mt-2">
+                        <MarkdownView compact content={item.explanation} className="text-slate-300" />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -434,27 +436,27 @@ export function ModelArena() {
                   {diffAnalysis.model_verdicts.map((v) => (
                     <div
                       key={v.model}
-                      className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs"
+                      className="min-w-0 space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs"
                     >
                       <div className="font-mono font-semibold text-white">{v.model}</div>
-                      <div className="flex items-start gap-2 text-emerald-200/90">
+                      <div className="flex min-w-0 items-start gap-2 text-emerald-200/90">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                        <span>{v.strengths}</span>
+                        <MarkdownView compact content={v.strengths} className="flex-1 text-emerald-200/90" />
                       </div>
-                      <div className="flex items-start gap-2 text-amber-200/90">
+                      <div className="flex min-w-0 items-start gap-2 text-amber-200/90">
                         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-                        <span>{v.missed_or_weaker}</span>
+                        <MarkdownView compact content={v.missed_or_weaker} className="flex-1 text-amber-200/90" />
                       </div>
                     </div>
                   ))}
                 </div>
               )}
 
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-100">
-                <strong className="text-emerald-300">
+              <div className="min-w-0 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-100">
+                <div className="mb-1 font-semibold text-emerald-300">
                   {t("Recommendation:", "Raccomandazione:")}
-                </strong>{" "}
-                {diffAnalysis.recommendation}
+                </div>
+                <MarkdownView compact content={diffAnalysis.recommendation} className="text-emerald-100" />
               </div>
             </div>
           )}
@@ -500,7 +502,7 @@ export function ModelArena() {
             return (
               <div
                 key={r.model}
-                className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+                className="flex min-w-0 flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
                   <div>

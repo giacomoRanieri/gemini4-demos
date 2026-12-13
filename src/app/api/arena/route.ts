@@ -9,7 +9,7 @@ import {
 } from "@/lib/models";
 
 const RequestSchema = z.object({
-  prompt: z.string().min(1).max(40000),
+  prompt: z.string().min(1).max(200000),
   models: z
     .array(
       z.enum([
